@@ -1,5 +1,6 @@
 // world/house.js — loads the packed, light-baked house and provides the services the rest of the app uses:
 // terrain (walk height), colliders, sky (light presets), house (data, sections, exposure), pathfinding.
+import { MATS } from './materials.js';
 import * as THREE from 'three';
 import { HouseScene } from './scene.js';
 import { PRESETS } from './presets.js';
@@ -8,6 +9,7 @@ const SECTIONS = { full: [], main: ['c1', 'r1', 'f2', 'c2', 'r2'], up: ['c2', 'r
 export async function init(ctx) {
   const { scene, renderer, params, rig, camera } = ctx;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
+  if (ctx.params.get('stucco') === 'all') { MATS.stucco = MATS.battenpaint = MATS.render; MATS.fascia = { ...MATS.fascia, c: '#a3968a' }; }   // compare: the front's taupe stucco over the whole house
   const H = new HouseScene(renderer, { onProgress: ctx.progress }); await H.load(); scene.add(H.root); const meta = H.meta;
   const name0 = PRESETS[params.get('light')] ? params.get('light') : 'golden';
 

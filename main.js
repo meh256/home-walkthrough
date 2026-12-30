@@ -68,7 +68,7 @@ for (let i = 0; i < MODULES.length; i++) {
   const name = MODULES[i];
   btn.textContent = 'Opening the house…';
   try {
-    const m = await import(`./world/${name}.js?v=12301412`);
+    const m = await import(`./world/${name}.js?v=12301455`);
     const t0 = performance.now();
     await m.init?.(ctx);
     loaded.push(`${name} ${(performance.now() - t0).toFixed(0)}ms`);
