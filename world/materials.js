@@ -2,11 +2,11 @@
 // t: texture set in assets/tex, s: metres per repeat, c: tint (multiplies the map), r/m: roughness/metalness, n: normal strength
 export const MATS = {
   limestone: { t: 'limestone', s: 2.1, n: 1.15 }, render: { t: 'render', s: 3, c: '#b3a698' },   // render: smooth taupe stucco of the front
-  capstone: { t: 'paver', s: 1.3, c: '#f3ead9', b: 1 }, stucco: { t: 'stucco', s: 1.6, c: '#f4ead8' }, battenpaint: { t: 'plaster', s: 2.2, c: '#f1e9da' },
+  capstone: { t: 'paver', s: 1.3, c: '#f3ead9', b: 1 }, stucco: { t: 'render', s: 3, c: '#b3a698' }, battenpaint: { t: 'render', s: 3, c: '#b3a698' },
   plaster: { t: 'plaster', s: 2.6, c: '#f6efe4', n: .8 }, ceiling: { t: 'plaster', s: 3.1, c: '#fffaf1', n: .5 }, trim: { t: 'plaster', s: 1.4, c: '#fffaf0', r: .55, n: .2 }, white: { c: '#f3f0ea', r: .42 },
-  shingle: { t: 'shingle', s: 3.2, n: 1.2 }, fascia: { t: 'plaster', s: 1.5, c: '#e9dfce', r: .7, n: .3 }, metalroof: { c: '#33302d', r: .45, m: .6 }, bronze: { c: '#3d3128', r: .42, m: .75 }, frame: { c: '#17181a', r: .4, m: .35 },
+  shingle: { t: 'shingle', s: 3.2, n: 1.2 }, fascia: { t: 'plaster', s: 1.5, c: '#9d9084', r: .7, n: .3 }, metalroof: { c: '#33302d', r: .45, m: .6 }, bronze: { c: '#3d3128', r: .42, m: .75 }, frame: { c: '#17181a', r: .4, m: .35 },
   oakfloor: { t: 'oakfloor', s: 2.28, r: .95 }, oak: { t: 'oak', s: .75, c: '#f3ebe2' }, cabinet: { t: 'oak', s: .75, c: '#ece3da', r: 1.05 }, oakdoor: { t: 'oak', s: .7, c: '#d9c2a4' }, doordark: { t: 'oak', s: .7, c: '#76675b', r: 1.1 }, walnut: { t: 'oak', s: .7, c: '#7d6c60' }, beam: { t: 'oak', s: .8, c: '#6e6258', r: 1.2, n: 1.4 },
-  cedar: { t: 'oak', s: .6, c: '#c2ab90', r: 1.35 }, teak: { t: 'oak', s: .6, c: '#c9b196', r: 1.3 }, deck: { t: 'deck', s: 1.4 },
+  cedar: { t: 'oak', s: .6, c: '#7f6f62', r: 1.35 }, teak: { t: 'oak', s: .6, c: '#c9b196', r: 1.3 }, deck: { t: 'deck', s: 1.4 },
   paver: { t: 'paver', s: 1.9, n: 1.2 }, charcoal: { t: 'paver', s: 1.7, c: '#6f6a64', n: 1.2 }, sidewalk: { t: 'sidewalk', s: 3.6 }, asphalt: { t: 'asphalt', s: 4.5 }, gravel: { t: 'gravel', s: 1.1, n: 1.4 }, pebble: { t: 'pebble', s: .75, n: 1.6, c: '#ffffff' },
   lawn: { t: 'lawn', s: 1.5, c: '#e6dccb' }, turf: { t: 'lawn', s: 1.1, c: '#d2d6b4' }, mulch: { t: 'mulch', s: 1.3 }, corten: { t: 'plaster', s: .9, c: '#5a4436', r: 1, n: .6 }, sitewall: { t: 'stucco', s: 1.7, c: '#ece0cb' },
   tile: { t: 'tile', s: 1.7 }, quartz: { t2: 'smudge', s: 1.6, c: '#e2dccf', r: .32 }, steel: { t2: 'smudge', s: .9, c: '#dcdbd8', r: .7, m: .92 }, black: { t2: 'smudge', s: .8, c: '#1b1c1d', r: .8, m: .55 }, brass: { t2: 'smudge', s: .5, c: '#b8935a', r: .55, m: 1 },

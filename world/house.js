@@ -9,7 +9,7 @@ const SECTIONS = { full: [], main: ['c1', 'r1', 'f2', 'c2', 'r2'], up: ['c2', 'r
 export async function init(ctx) {
   const { scene, renderer, params, rig, camera } = ctx;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
-  if (ctx.params.get('stucco') === 'all') { MATS.stucco = MATS.battenpaint = MATS.render; MATS.fascia = { ...MATS.fascia, c: '#a3968a' }; }   // compare: the front's taupe stucco over the whole house
+  if (ctx.params.get('stucco') === 'front') { MATS.stucco = { t: 'render', s: 3, c: '#f4ead8' }; MATS.battenpaint = { t: 'render', s: 3, c: '#f1e9da' }; MATS.fascia = { ...MATS.fascia, c: '#e9dfce' }; }   // compare: taupe front only, cream elsewhere
   const H = new HouseScene(renderer, { onProgress: ctx.progress }); await H.load(); scene.add(H.root); const meta = H.meta;
   const name0 = PRESETS[params.get('light')] ? params.get('light') : 'golden';
 
@@ -57,7 +57,7 @@ export async function init(ctx) {
   let ex = PRESETS[name0].exp.ext, sect = 'full'; const indoor = (p) => (p.y < meta.f2 + 0.2 ? inPoly(meta.plan1, p.x, p.z) && p.y > -0.4 : inPoly(meta.plan2, p.x, p.z) && p.y < 7) || meta.rooms2?.some((r) => p.x > r[0] && p.x < r[2] && p.z > r[1] && p.z < r[3] && p.y < 3);
   const LG = meta.lum, lmap = {}; const lumAt = (n, p) => { const L = meta.light[n]?.lum; if (!L) return null; const m = (lmap[n] ??= new Map(LG.cells.map((c, i) => [c, L[i] / 100]))), up = p.y > meta.f2 + 0.3 ? LG.w * LG.h : 0, fx = (p.x - LG.x0) / LG.d - 0.5, fz = (p.z - LG.z0) / LG.d - 0.5, i = Math.floor(fx), j = Math.floor(fz), tx = fx - i, tz = fz - j; let s = 0, w = 0; for (const [a, b, q] of [[0, 0, (1 - tx) * (1 - tz)], [1, 0, tx * (1 - tz)], [0, 1, (1 - tx) * tz], [1, 1, tx * tz]]) { const v = m.get(up + (j + b) * LG.w + i + a); if (v !== undefined && v > -6) { s += v * q; w += q; } } return w > 0.02 ? s / w : null; };
   const refP = (id) => { const s = meta.stops.find((q) => q.id === id).p; return { x: s[0], y: s[1] + 1.5, z: s[2] }; }, REF = { in: refP('great'), ext: refP('front') };
-  ctx.exposure = (dt) => { const n = cur ?? name0, P = PRESETS[n].exp; camera.getWorldPosition(wp); const inn = indoor(wp); let t = inn ? P.in : P.ext; if (sect !== 'full') t = P.ext * 0.4 + P.in * 0.6; else if (wp.y < 7) { const l = lumAt(n, wp), r = lumAt(n, inn ? REF.in : REF.ext); if (l !== null && r !== null) t *= Math.max(0.22, Math.min(inn ? 2.4 : 2.1, 2 ** ((r - l) * (inn ? (l > r ? 0.95 : 0.72) : 0.6)))); } const k = dt === undefined ? 1 : 1 - Math.exp(-dt * 2.6); if (Math.abs(t - ex) > 0.002) { ex += (t - ex) * k; ctx.dirty = Math.max(ctx.dirty ?? 0, 2); } renderer.toneMappingExposure = ex; };
+  ctx.exposure = (dt) => { const n = cur ?? name0, P = PRESETS[n].exp; camera.getWorldPosition(wp); const inn = indoor(wp); let t = inn ? P.in : P.ext; if (sect !== 'full') t = P.ext * 0.4 + P.in * 0.6; else if (wp.y < 7) { const l = lumAt(n, wp), r = lumAt(n, inn ? REF.in : REF.ext); if (l !== null && r !== null) t *= Math.max(inn ? 0.22 : 1.1, Math.min(inn ? 2.4 : 2.1, 2 ** ((r - l) * (inn ? (l > r ? 0.95 : 0.72) : 0.6)))); } const k = dt === undefined ? 1 : 1 - Math.exp(-dt * 2.6); if (Math.abs(t - ex) > 0.002) { ex += (t - ex) * k; ctx.dirty = Math.max(ctx.dirty ?? 0, 2); } renderer.toneMappingExposure = ex; };
   const section = (s) => { sect = s; const hide = SECTIONS[s] ?? []; for (const [k, l] of Object.entries(H.layers)) l.visible = !hide.includes(k); ctx.dirty = 5; };
 
   const TOD = { golden: 0.76, day: 0.5, evening: 0 };
