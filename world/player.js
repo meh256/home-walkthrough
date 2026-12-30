@@ -30,7 +30,7 @@ export async function init(ctx) {
   const UP = new THREE.Vector3(0, 1, 0);
   const COLORS = { left: 0xffb347, right: 0x6fe3ff };
 
-  const settings = { turn: 'snap', vignette: true, music: true, time: 'day' };
+  const settings = { turn: 'snap', vignette: true, music: true, time: 'sunset' };
 
   const hyp = (x, z) => Math.sqrt(x * x + z * z); // Math.hypot allocates in V8
   // scratch (no per-frame allocations)
@@ -585,7 +585,7 @@ export async function init(ctx) {
   const keys = new Set();
   const mouse = { down: false, x: 0, y: 0, moved: 0, ndcX: 0, ndcY: 0, clicked: false };
   let pitch = 0;
-  if (!CAM_LOCKED || params.has('menu')) {
+  if (!ctx.useNav && (!CAM_LOCKED || params.has('menu'))) {   // on screens world/nav.js drives the camera
     addEventListener('keydown', (e) => {
       if (e.repeat || e.metaKey || e.ctrlKey) return;
       keys.add(e.code);
@@ -825,6 +825,7 @@ export async function init(ctx) {
 
   ctx.onUpdate((dt, t) => {
     const xr = xrOn();
+    if (!xr && ctx.useNav) return;
     syncHands(xr);
     readInput(xr);
     if (xr) locomotionXR(dt); else { tp.aiming = false; if (!CAM_LOCKED) locomotionDesktop(dt); }

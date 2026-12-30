@@ -6,20 +6,20 @@
 <title>Home Explorer</title>
 <link rel="icon" href="data:,">
 <style>
-  html, body { margin: 0; height: 100%; background: #0b0f1a; overflow: hidden; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  html, body { margin: 0; height: 100%; background: #1d1915; overflow: hidden; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
   canvas { display: block; touch-action: none; }
   #overlay {
     position: fixed; inset: 0; z-index: 5; pointer-events: none;
     display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
     padding-bottom: 7vh; box-sizing: border-box;
-    background: radial-gradient(120% 90% at 50% 100%, #3a2350 0%, #141a33 55%, #0b0f1a 100%);
+    background: linear-gradient(180deg, #2a231c, #1d1915);
     transition: background 1.2s ease, opacity .6s ease;
   }
-  #overlay.loaded { background: linear-gradient(to top, rgba(11,15,26,.72) 0%, rgba(11,15,26,0) 46%); }
+  #overlay.loaded { background: linear-gradient(to top, rgba(29,25,21,.72) 0%, rgba(29,25,21,0) 46%); }
   #overlay.invr, #overlay.shot { opacity: 0; }
   #overlay.desktop #brand { opacity: 0; transition: opacity .8s ease; }
   #overlay.desktop #enter { display: none; }
-  #overlay.desktop.loaded { background: linear-gradient(to top, rgba(11,15,26,.5) 0%, rgba(11,15,26,0) 16%); padding-bottom: 2.5vh; }
+  #overlay.desktop.loaded { background: none; opacity: 0; }
   #brand { text-align: center; color: #ffe2b0; margin-bottom: 3.2vh; transition: transform 1.2s ease; text-shadow: 0 2px 30px rgba(255,150,80,.55); }
   #overlay:not(.loaded) #brand { transform: translateY(-26vh); }
   #brand h1 { margin: 0; font: 600 clamp(40px, 7vw, 92px)/1 Georgia, "Times New Roman", serif; letter-spacing: .06em; }
@@ -47,12 +47,12 @@
 </head>
 <body>
 <div id="overlay">
-  <div id="brand"><h1>Home Explorer</h1><p>a walk-through of the remodel</p></div>
+  <div id="brand"><h1>Our New Home</h1><p>a walk-through of the remodel</p></div>
   <div id="bar"><i></i></div>
   <button id="enter" disabled>Loading…</button>
   <div id="hint"></div>
 </div>
 <div id="status"></div>
-<script type="module" src="./main.js"></script>
+<script type="module" src="./main.js?v=12301353"></script>
 </body>
 </html>

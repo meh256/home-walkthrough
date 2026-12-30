@@ -28,7 +28,7 @@ renderer.xr.setFoveation?.(Math.min(1, Math.max(0, num('foveation', 1))));
 document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.05, 2000);
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.05, 400);
 camera.position.set(0, 1.6, 0);
 // The player rig: move THIS to move the player (camera is its child; XR pose is applied to camera).
 const rig = new THREE.Group();
@@ -57,16 +57,18 @@ const ctx = {
   },
   log,
 };
+ctx.useNav = !params.has('cam') && !params.has('spectate'); ctx.dirty = 60;
+ctx.progress = (v) => { bar.style.width = `${Math.round(v * 100)}%`; };
 window.__lumen = ctx;
 
 // Module load order matters: environment first (provides terrain), then the rest.
-const MODULES = ['house', 'player', 'tour', 'touch'];
+const MODULES = ['house', 'player', 'tour', 'nav'];
 const loaded = [];
 for (let i = 0; i < MODULES.length; i++) {
   const name = MODULES[i];
-  btn.textContent = `Loading ${name}…`;
+  btn.textContent = 'Opening the house…';
   try {
-    const m = await import(`./world/${name}.js`);
+    const m = await import(`./world/${name}.js?v=12301353`);
     const t0 = performance.now();
     await m.init?.(ctx);
     loaded.push(`${name} ${(performance.now() - t0).toFixed(0)}ms`);
@@ -74,7 +76,6 @@ for (let i = 0; i < MODULES.length; i++) {
     console.error(`[lumen] module ${name} failed`, err);
     loaded.push(`${name} FAILED: ${err.message}`);
   }
-  bar.style.width = `${((i + 1) / MODULES.length) * 100}%`;
 }
 status.textContent = params.has('debug') ? loaded.join('\n') : '';
 log('modules', loaded);
@@ -200,7 +201,7 @@ async function enterVR() {
 }
 function setButtonIdle() {
   if (xrSupported) { btn.disabled = false; btn.textContent = 'Step inside'; }
-  else { btn.disabled = true; btn.textContent = 'Desktop preview'; }
+  else { btn.disabled = true; btn.style.display = 'none'; }
 }
 window.__lumenEnterVR = enterVR;
 btn.onclick = () => enterVR().catch(() => {});
@@ -216,8 +217,8 @@ renderer.xr.addEventListener('sessionend', () => {
   hint.textContent = 'You left VR. Press the button to go back in.';
   disposeTitle(); setButtonIdle();
   // restore the flat view
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-  camera.fov = 70; camera.near = 0.05; camera.far = 2000; // three overwrote these with the XR projection
+  renderer.setPixelRatio(pr); ctx.dirty = 60;
+  camera.fov = 50; camera.near = 0.05; camera.far = 400; // three overwrote these with the XR projection
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
 });
@@ -233,9 +234,8 @@ if (xrSupported) {
     navigator.xr.requestSession('immersive-vr', SESSION_INIT).then(startSession).catch((e) => console.warn('[lumen] sessiongranted failed', e));
   });
 } else {
-  hint.textContent = params.has('cam') ? '' : 'No VR headset detected. W A S D to walk, drag to look, M for the menu.';
+  hint.textContent = '';
   overlay.classList.add('desktop'); // the in-world title takes over from the DOM one
-  if (!params.has('cam') && !params.has('spectate')) showTitle(false);
 }
 
 // ───────────────────────── adaptive XR resolution (dynamic viewport scaling) ─────────────────────────
@@ -286,6 +286,11 @@ function updatePerf(time, frame) {
   } else if (avg >= target * 1.03) pGood = 0;
 }
 
+const phone = matchMedia('(pointer: coarse)').matches; let post = null, pr = Math.min(devicePixelRatio, phone ? 2 : 2); renderer.setPixelRatio(pr);
+if (params.get('post') !== '0' && !params.has('spectate')) { try { const { makePost } = await import('./world/post.js'); post = makePost(renderer, scene, camera, { phone }); } catch (e) { console.warn('post off', e); } }
+let slow = 0, seen = 0; // step quality down on slower phones: resolution first, then the camera pass
+function measure(dt) { if (++seen < 40) return; slow = slow * 0.96 + (dt > 0.034 ? 1 : 0) * 0.04; if (slow > 0.6) { slow = 0; seen = 0; if (pr > 1.3) { pr = Math.max(1.25, pr * 0.8); renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight); post?.resize(innerWidth, innerHeight, pr); } else if (post) post = null; log('quality', pr, !!post); } }
+addEventListener('resize', () => { ctx.dirty = 20; if (!renderer.xr.isPresenting) post?.resize(innerWidth, innerHeight, pr); });
 const clock = new THREE.Clock();
 let elapsed = 0;
 const errCount = new Map();
@@ -300,7 +305,10 @@ renderer.setAnimationLoop((time, frame) => {
   }
   updateTitle(dt);
   updatePerf(time, frame);
-  renderer.render(scene, camera);
+  ctx.exposure?.(dt);
+  if (renderer.xr.isPresenting) { renderer.render(scene, camera); return; }
+  // on screens: draw only when something changed, with the camera response pass when the device can afford it
+  if (ctx.dirty > 0) { ctx.dirty--; if (post) post.render(elapsed); else renderer.render(scene, camera); measure(dt); }
 });
 ctx.ready = true;
-ctx.emit('ready');
+ctx.emit('ready'); window.__ready = 1;
