@@ -9,7 +9,6 @@ const SECTIONS = { full: [], main: ['c1', 'r1', 'f2', 'c2', 'r2'], up: ['c2', 'r
 export async function init(ctx) {
   const { scene, renderer, params, rig, camera } = ctx;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
-  if (ctx.params.get('stucco') === 'front') { MATS.stucco = { t: 'render', s: 3, c: '#f4ead8' }; MATS.battenpaint = { t: 'render', s: 3, c: '#f1e9da' }; MATS.fascia = { ...MATS.fascia, c: '#e9dfce' }; }   // compare: taupe front only, cream elsewhere
   const H = new HouseScene(renderer, { onProgress: ctx.progress }); await H.load(); scene.add(H.root); const meta = H.meta;
   const name0 = PRESETS[params.get('light')] ? params.get('light') : 'golden';
 
