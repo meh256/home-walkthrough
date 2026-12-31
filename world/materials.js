@@ -22,6 +22,8 @@ export const MATS = {
   // after the owner's inspiration pictures
   travertine: { t: 'travertine', s: 1.6 }, greystone: { t: 'slab', s: 3.4, n: .4, c: '#8a8a8a' }, graphite: { t: 'plaster', s: .8, c: '#34353a', r: .72, n: .25 }, plank: { t: 'oak', s: .85, c: '#c9ab8c', r: 1.15, n: 1.4 }, oakwarm: { t: 'oak', s: .75, c: '#d8c2a6', r: 1 }, darksteel: { t2: 'smudge', s: .8, c: '#6d6f73', r: .62, m: .85 },
   potstone: { t: 'plaster', s: .8, c: '#d9ccb8', r: 1, n: 1.4 }, boulder: { t: 'paver', s: .9, c: '#a3937f', r: 1.1, n: 1.7 }, led: { c: '#fff3dc', e: '#ffcf8f', lamp: .8 },
+  // after the kitchen, living room and home boards
+  smokeglass: { c: '#6d5846', r: .03, glass: 1 }, orb: { c: '#fff4e2', e: '#ffd6a0', lamp: .55 }, doorpaint: { c: '#37322e', r: .55 }, creamrug: { t: 'linen', s: .6, c: '#efe6d6', n: 2.6 }, jute: { t: 'linen', s: .5, c: '#c4a67c', n: 3 },
   // furniture and decor (build/furniture.mjs)
   espresso: { t: 'oak', s: .8, c: '#3e424d', r: .95 }, rustic: { t: 'oak', s: .95, c: '#7c7673', r: .95, n: 1.5 }, chairwood: { t: 'oak', s: .7, c: '#968b80', r: 1 },
   flax: { t: 'linen', s: .42, c: '#c7b8a0' }, rush: { t: 'linen', s: .22, c: '#cbb089', n: 2.6 }, ruggreige: { t: 'linen', s: .7, c: '#c9b9a4', n: 2.6 }, stoneware: { t: 'plaster', s: .5, c: '#57504a', r: .8 },
