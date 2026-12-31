@@ -68,7 +68,7 @@ for (let i = 0; i < MODULES.length; i++) {
   const name = MODULES[i];
   btn.textContent = 'Opening the house…';
   try {
-    const m = await import(`./world/${name}.js?v=12301649`);
+    const m = await import(`./world/${name}.js?v=12301959`);
     const t0 = performance.now();
     await m.init?.(ctx);
     loaded.push(`${name} ${(performance.now() - t0).toFixed(0)}ms`);
@@ -121,7 +121,7 @@ function showTitle(inXR) {
   g.fillStyle = 'rgba(255,225,170,0.9)'; g.fillRect(392, 280, 240, 2);
   g.fillStyle = '#ffffff'; g.font = '500 31px system-ui, sans-serif';
   const lines = inXR
-    ? ['Left stick: walk      Right stick: turn', 'Push right stick forward, release: teleport', 'Y / X: menu (time of day, rooms)']
+    ? ['Left stick: walk      Right stick: turn', 'Push right stick forward, release: teleport', 'Y / X: menu (every room, time of day)']
     : ['W A S D: walk      Drag: look      Q / E: turn', 'M: menu      R: back to the front walk      1-9: jump to a room', 'Open this page on a VR headset to step inside'];
   lines.forEach((l, i) => g.fillText(l, 512, 334 + i * 52));
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;

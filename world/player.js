@@ -28,7 +28,7 @@ export async function init(ctx) {
   const SP = ctx.get('terrain')?.spawn || { x: 0, z: 6, yaw: 0 };
   const SPAWN = new THREE.Vector3(SP.x, 0, SP.z), SPAWN_YAW = SP.yaw || 0;
   const UP = new THREE.Vector3(0, 1, 0);
-  const COLORS = { left: 0xffb347, right: 0x6fe3ff };
+  const COLORS = { left: 0xfff1dc, right: 0xfff1dc };
 
   const settings = { turn: 'snap', vignette: true, music: true, time: 'sunset' };
 
@@ -305,13 +305,13 @@ export async function init(ctx) {
   function buildWand(hand) {
     const color = COLORS[hand.handedness];
     const body = new THREE.Mesh(bake([
-      { geo: new THREE.CylinderGeometry(0.0105, 0.0135, 0.125, 7), color: 0x4a3a6e, m: T(0, 0, 0.062, HALF, 0, 0) },      // handle
-      { geo: new THREE.SphereGeometry(0.0175, 7, 5), color: 0xf2b65a, m: T(0, 0, 0.128) },                                  // pommel
-      { geo: new THREE.TorusGeometry(0.0185, 0.0048, 5, 10), color: 0xf2b65a, m: T(0, 0, 0.0) },                             // guard ring
-      { geo: new THREE.TorusGeometry(0.0125, 0.003, 4, 8), color: 0xf2b65a, m: T(0, 0, 0.085) },                             // grip band
-      { geo: new THREE.ConeGeometry(0.0045, 0.05, 4), color: 0xe0cfa0, m: T(0, 0.017, -0.022, -HALF + 0.28, 0, 0) },         // 3 prongs cradling the crystal
-      { geo: new THREE.ConeGeometry(0.0045, 0.05, 4), color: 0xe0cfa0, m: T(0.0147, -0.0085, -0.022, -HALF - 0.14, 0.24, 0) },
-      { geo: new THREE.ConeGeometry(0.0045, 0.05, 4), color: 0xe0cfa0, m: T(-0.0147, -0.0085, -0.022, -HALF - 0.14, -0.24, 0) },
+      { geo: new THREE.CylinderGeometry(0.0105, 0.0135, 0.125, 7), color: 0x2b2a29, m: T(0, 0, 0.062, HALF, 0, 0) },      // handle
+      { geo: new THREE.SphereGeometry(0.0175, 7, 5), color: 0x6f665d, m: T(0, 0, 0.128) },                                  // pommel
+      { geo: new THREE.TorusGeometry(0.0185, 0.0048, 5, 10), color: 0x6f665d, m: T(0, 0, 0.0) },                             // guard ring
+      { geo: new THREE.TorusGeometry(0.0125, 0.003, 4, 8), color: 0x6f665d, m: T(0, 0, 0.085) },                             // grip band
+      { geo: new THREE.ConeGeometry(0.0045, 0.05, 4), color: 0x3a3734, m: T(0, 0.017, -0.022, -HALF + 0.28, 0, 0) },         // 3 prongs cradling the crystal
+      { geo: new THREE.ConeGeometry(0.0045, 0.05, 4), color: 0x3a3734, m: T(0.0147, -0.0085, -0.022, -HALF - 0.14, 0.24, 0) },
+      { geo: new THREE.ConeGeometry(0.0045, 0.05, 4), color: 0x3a3734, m: T(-0.0147, -0.0085, -0.022, -HALF - 0.14, -0.24, 0) },
     ]), wandBodyMat);
     const crystalMat = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, toneMapped: false });
     const crystal = new THREE.Mesh(bake([{ geo: new THREE.OctahedronGeometry(0.02), color, m: T(0, 0, 0, 0, 0, 0, 1, 1, 1.9) }]), crystalMat);
@@ -334,7 +334,7 @@ export async function init(ctx) {
       w.crystal.scale.setScalar(k);
       w.crystal.rotation.z += dt * (0.6 + act * 6);
       w.crystalMat.color.setScalar(1 + act * 0.9 + w.pulse * 0.8 + breath * 0.15);
-      w.glow.scale.setScalar(0.11 + breath * 0.02 + act * 0.09 + w.pulse * 0.08);
+      w.glow.scale.setScalar(0.05 + breath * 0.02 + act * 0.09 + w.pulse * 0.08);
       w.glowMat.opacity = 0.55 + act * 0.4 + w.pulse * 0.3;
     }
   }
@@ -392,10 +392,14 @@ export async function init(ctx) {
   }
 
   // ───────────────────────────── teleport ─────────────────────────────
+  /** turn the rig so the wearer looks along `yaw`, whichever way they face in their own room */
+  function faceYaw(yaw) { v3.set(0, 0, -1).applyQuaternion(camera.quaternion); rig.rotation.y = yaw - (v3.x * v3.x + v3.z * v3.z > 1e-3 ? Math.atan2(-v3.x, -v3.z) : 0); }
   function teleportTo(v, opts = {}) {
     const go = () => {
       const R = boundsR(); let x = v.x, z = v.z; const d = hyp(x, z);
       if (d > R) { x *= R / d; z *= R / d; }
+      if (opts.yaw !== undefined) faceYaw(opts.yaw);
+      if (opts.keepY && Number.isFinite(v.y)) rig.position.y = v.y;
       placeHead(x, z, true);
       if (opts.keepY && Number.isFinite(v.y)) rig.position.y = v.y;
       skipVelocity = true; for (const h of hands) h.hasPrev = false;
@@ -408,8 +412,8 @@ export async function init(ctx) {
   const ARC_N = 30, ARC_STEPS = 58, ARC_DT = 0.035, ARC_SPEED = 9.5, GRAV = 9.8;
   const arcPts = new Float32Array((ARC_STEPS + 1) * 3);
   let arcCount = 0;
-  const arcMat = new THREE.MeshBasicMaterial({ color: 0x6fe3ff, fog: false, toneMapped: false, transparent: true, opacity: 0.95, depthWrite: false });
-  const arcDots = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), arcMat, ARC_N);
+  const arcMat = new THREE.MeshBasicMaterial({ color: 0xfff1dc, fog: false, toneMapped: false, transparent: true, opacity: 0.95, depthWrite: false });
+  const arcDots = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), arcMat, ARC_N);
   arcDots.frustumCulled = false; arcDots.visible = false; arcDots.name = 'teleport-arc'; arcDots.renderOrder = 50;
   scene.add(arcDots);
   const landGeo = bake([
@@ -417,12 +421,12 @@ export async function init(ctx) {
     { geo: new THREE.RingGeometry(0.05, 0.30, 36), color: 0xffffff, gain: 0.16, m: T(0, 0, 0, -HALF, 0, 0) },
     { geo: new THREE.ConeGeometry(0.05, 0.14, 3), color: 0xffffff, gain: 0.9, m: T(0, 0.005, -0.47, -HALF, 0, 0, 1, 1, 0.2) }, // facing chevron
   ], false);
-  const landMat = new THREE.MeshBasicMaterial({ vertexColors: true, color: 0x6fe3ff, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, toneMapped: false, side: THREE.DoubleSide, forceSinglePass: true });
+  const landMat = new THREE.MeshBasicMaterial({ vertexColors: true, color: 0xfff1dc, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, toneMapped: false, side: THREE.DoubleSide, forceSinglePass: true });
   const landing = new THREE.Mesh(landGeo, landMat);
   landing.visible = false; landing.name = 'teleport-target'; landing.renderOrder = 51; scene.add(landing);
 
   const tp = { aiming: false, valid: false, wasValid: false, hand: right, target: new THREE.Vector3(), normal: new THREE.Vector3(0, 1, 0), show: 0 };
-  const COL_OK = new THREE.Color(0x6fe3ff), COL_BAD = new THREE.Color(0xff5a6e);
+  const COL_OK = new THREE.Color(0xfff1dc), COL_BAD = new THREE.Color(0xd9694f);
 
   function validLanding(x, z) {
     tp.normal.set(0, 1, 0);
@@ -463,6 +467,14 @@ export async function init(ctx) {
       if (hit) break;
     }
     tp.valid = hit && validLanding(px, pz);
+    if (hit && !tp.valid) {   // pointing at a sofa, counter or wall: slide to the nearest clear floor, on your side of it
+      headPosition(v3); let bx = 0, bz = 0, best = 1e9;
+      for (let r = 0.15; r < 1.3; r += 0.15) for (let k = 0; k < 16; k++) {
+        const a = (k / 16) * Math.PI * 2, x = px + Math.cos(a) * r, z = pz + Math.sin(a) * r, cost = r + hyp(x - v3.x, z - v3.z) * 0.6;
+        if (cost < best && Math.abs(groundAt(x, z) - py) < 0.5 && validLanding(x, z)) { best = cost; bx = x; bz = z; }
+      }
+      if (best < 1e9) { px = bx; pz = bz; py = groundAt(px, pz); tp.valid = true; tp.normal.set(0, 1, 0); arcPts[arcCount * 3 - 3] = px; arcPts[arcCount * 3 - 2] = py; arcPts[arcCount * 3 - 1] = pz; }
+    }
     if (hit) tp.target.set(px, py, pz);
     return hit;
   }
@@ -507,7 +519,8 @@ export async function init(ctx) {
   let mvX = 0, mvZ = 0, mvCur = 0;
   function ok(x, z) { // block walls and real cliff edges, but let small banks / steps through
     const l = hyp(x - mvX, z - mvZ); if (l < 1e-5) return false;
-    const ux = (x - mvX) / l, uz = (z - mvZ) / l;
+    const ux = (x - mvX) / l, uz = (z - mvZ) / l, col = ctx.get('colliders');
+    if (col?.hits?.(x, z, 0.2) && !col.hits(mvX, mvZ, 0.2)) return false;      // walls, counters, furniture (but never trap someone already inside one)
     if (floorAt(mvX + ux * 0.3, mvZ + uz * 0.3) - mvCur > 0.8) return false;   // wall ahead
     if (floorAt(mvX + ux * 0.6, mvZ + uz * 0.6) - mvCur < -1.8) return false;  // cliff ahead
     return groundAt(x, z) > waterLevel() - 6 || !Number.isFinite(waterLevel());
@@ -635,11 +648,12 @@ export async function init(ctx) {
     pitch = 0; keys.clear();
     rig.rotation.set(0, SPAWN_YAW, 0); camera.rotation.set(0, 0, 0, 'YXZ');
     rig.position.set(SPAWN.x, floorAt(SPAWN.x, SPAWN.z), SPAWN.z);
-    skipVelocity = true;
+    skipVelocity = true; settle = 20;   // the head pose arrives a few frames later: line the view up then
   });
+  let settle = 0;
 
   // ───────────────────────────── wrist menu ─────────────────────────────
-  const MW = 512, MH = 640, PANEL_W = 0.2, PANEL_H = 0.25;
+  const MW = 640, MH = 900, PANEL_W = 0.27, PANEL_H = (0.27 * 900) / 640;
   const menuCanvas = document.createElement('canvas'); menuCanvas.width = MW; menuCanvas.height = MH;
   const g2 = menuCanvas.getContext('2d');
   const menuTex = new THREE.CanvasTexture(menuCanvas); menuTex.colorSpace = THREE.SRGBColorSpace; menuTex.anisotropy = 4;
@@ -649,7 +663,7 @@ export async function init(ctx) {
   const cursor = new THREE.Mesh(new THREE.CircleGeometry(0.004, 12), new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false, toneMapped: false, depthTest: false, transparent: true }));
   cursor.renderOrder = 9002; cursor.visible = false; menuMesh.add(cursor);
   const laserGeo = new THREE.CylinderGeometry(0.0012, 0.0012, 1, 5, 1, true); laserGeo.rotateX(HALF); laserGeo.translate(0, 0, -0.5);
-  const laser = new THREE.Mesh(laserGeo, new THREE.MeshBasicMaterial({ color: 0x9fefff, fog: false, toneMapped: false, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const laser = new THREE.Mesh(laserGeo, new THREE.MeshBasicMaterial({ color: 0xfff1dc, fog: false, toneMapped: false, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false }));
   laser.visible = false; laser.renderOrder = 9001; right.ray.add(laser);
 
   const ui = { pinned: false, open: 0, shown: false, hover: null, palmT: 0, awayT: 0, dirty: true, flash: null, flashT: 0 };
@@ -659,37 +673,35 @@ export async function init(ctx) {
     try { ctx.get('sky')?.setTime?.(v); } catch (e) { console.warn('[player] sky.setTime', e); }
     ctx.emit('set-time', v);
   }
-  const BUTTONS = [
-    { id: 'day', x: 24, y: 128, w: 148, h: 76, label: () => 'Day', active: () => settings.time === 'day', act: () => setTime('day') },
-    { id: 'sunset', x: 182, y: 128, w: 148, h: 76, label: () => 'Sunset', active: () => settings.time === 'sunset', act: () => setTime('sunset') },
-    { id: 'night', x: 340, y: 128, w: 148, h: 76, label: () => 'Night', active: () => settings.time === 'night', act: () => setTime('night') },
-    { id: 'music', x: 24, y: 228, w: 464, h: 76, label: () => `Room names   ${settings.music ? 'On' : 'Off'}`, active: () => settings.music,
-      act: () => { settings.music = !settings.music; ctx.emit('labels-toggle', { on: settings.music }); } },
-    { id: 'turn', x: 24, y: 316, w: 464, h: 76, label: () => `Turning   ${settings.turn === 'snap' ? 'Snap 30°' : 'Smooth'}`, active: () => false,
-      act: () => { settings.turn = settings.turn === 'snap' ? 'smooth' : 'snap'; } },
-    { id: 'vig', x: 24, y: 404, w: 464, h: 76, label: () => 'Next room   ›', active: () => false,
-      act: () => { ctx.emit('tour-next'); } },
-    { id: 'home', x: 24, y: 512, w: 464, h: 96, label: () => 'Back to the front walk', primary: true, active: () => false,
-      act: () => { sfx('whoosh', { volume: 0.5 }); teleportTo(SPAWN, { fade: true }); setTimeout(() => { rig.rotation.y = SPAWN_YAW; }, 200); } },
-  ];
+  // wrist menu: time of day, a tab per part of the house, every room, previous / next, comfort settings
+  const STOPS = ctx.get('house')?.meta.stops ?? [], GROUPS = [...new Set(STOPS.map((q) => q.group))]; let tab = GROUPS[0], BUTTONS = [];
+  settings.music = false;   // room names start hidden
+  /** the room you are standing in or nearest to (same storey) */
+  function here() { headPosition(v4); let best = 0, bd = 1e9; STOPS.forEach((q, i) => { const d = hyp(q.p[0] - v4.x, q.p[2] - v4.z) + Math.abs(q.p[1] - rig.position.y) * 6; if (d < bd) { bd = d; best = i; } }); return best; }
+  const goRoom = (i) => { const n = (i + STOPS.length) % STOPS.length; ctx.get('tour')?.go(n); tab = STOPS[n].group; layoutMenu(); };
+  function layoutMenu() {
+    const B = [], row = (y, h, items) => { const n = items.length, w = (592 - 10 * (n - 1)) / n; items.forEach((q, i) => B.push({ x: 24 + i * (w + 10), y, w, h, active: () => false, ...q })); };
+    row(84, 64, [['sunset', 'Golden hour'], ['day', 'Midday'], ['night', 'Evening']].map(([id, t]) => ({ id, label: () => t, active: () => settings.time === id, act: () => setTime(id) })));
+    row(172, 52, GROUPS.map((q) => ({ id: 'tab-' + q, tab: true, size: 22, label: () => q, active: () => tab === q, act: () => { tab = q; layoutMenu(); } })));
+    const list = STOPS.map((q, i) => ({ q, i })).filter((o) => o.q.group === tab);
+    for (let r = 0; r * 2 < list.length; r++) { const pair = list.slice(r * 2, r * 2 + 2).map(({ q, i }) => ({ id: 'room-' + i, size: 27, label: () => q.name, active: () => ui.at === i, act: () => goRoom(i) })); if (pair.length === 1) pair.push({ id: 'none', blank: true, label: () => '', act: () => {} }); row(238 + r * 68, 60, pair); }
+    row(660, 64, [{ id: 'prev', label: () => '‹  Previous', act: () => goRoom(here() - 1) }, { id: 'next', label: () => 'Next  ›', act: () => goRoom(here() + 1) }]);
+    row(738, 58, [{ id: 'music', size: 24, label: () => `Room names: ${settings.music ? 'on' : 'off'}`, active: () => settings.music, act: () => { settings.music = !settings.music; ctx.emit('labels-toggle', { on: settings.music }); } }, { id: 'turn', size: 24, label: () => `Turning: ${settings.turn === 'snap' ? 'steps' : 'smooth'}`, act: () => { settings.turn = settings.turn === 'snap' ? 'smooth' : 'snap'; } }]);
+    row(810, 66, [{ id: 'home', primary: true, label: () => 'Back to the front walk', act: () => goRoom(0) }]);
+    BUTTONS = B.filter((b) => !b.blank); ui.hover = null; ui.dirty = true;
+  }
   function rr(x, y, w, h, r) { g2.beginPath(); g2.moveTo(x + r, y); g2.arcTo(x + w, y, x + w, y + h, r); g2.arcTo(x + w, y + h, x, y + h, r); g2.arcTo(x, y + h, x, y, r); g2.arcTo(x, y, x + w, y, r); g2.closePath(); }
   function drawMenu() {
     const g = g2; g.clearRect(0, 0, MW, MH);
-    const bg = g.createLinearGradient(0, 0, 0, MH); bg.addColorStop(0, 'rgba(34,26,64,0.94)'); bg.addColorStop(1, 'rgba(14,20,44,0.94)');
-    rr(4, 4, MW - 8, MH - 8, 44); g.fillStyle = bg; g.fill();
-    g.lineWidth = 4; g.strokeStyle = 'rgba(255,196,110,0.85)'; g.stroke();
-    g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillStyle = '#ffd89a'; g.font = '600 44px Georgia, "Times New Roman", serif'; g.fillText('Our Home', MW / 2, 52);
-    g.fillStyle = 'rgba(200,215,255,0.75)'; g.font = '500 22px system-ui, sans-serif'; g.fillText('TIME OF DAY', MW / 2, 104);
+    rr(4, 4, MW - 8, MH - 8, 36); g.fillStyle = 'rgba(38,35,32,0.95)'; g.fill(); g.lineWidth = 2; g.strokeStyle = 'rgba(255,248,236,0.28)'; g.stroke();
+    ui.at = here(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff8ec'; g.font = '600 34px system-ui, sans-serif'; g.fillText(STOPS[ui.at]?.name ?? 'Our home', MW / 2, 46);
     for (const b of BUTTONS) {
-      const hov = ui.hover === b, on = b.active(), flash = ui.flash === b && ui.flashT > 0;
-      rr(b.x, b.y, b.w, b.h, 22);
-      if (b.primary) { const gr = g.createLinearGradient(b.x, 0, b.x + b.w, 0); gr.addColorStop(0, hov ? '#ffc56a' : '#ffb347'); gr.addColorStop(1, hov ? '#ff7d80' : '#ff5e62'); g.fillStyle = gr; }
-      else g.fillStyle = flash ? 'rgba(255,255,255,0.85)' : on ? (hov ? 'rgba(120,225,255,0.55)' : 'rgba(95,200,240,0.38)') : (hov ? 'rgba(255,255,255,0.26)' : 'rgba(255,255,255,0.10)');
-      g.fill();
-      g.lineWidth = hov ? 5 : 2; g.strokeStyle = hov ? '#ffffff' : (on ? 'rgba(140,230,255,0.9)' : 'rgba(255,255,255,0.25)'); g.stroke();
-      g.fillStyle = flash && !b.primary ? '#1a1838' : '#ffffff';
-      g.font = `600 ${b.primary ? 36 : 30}px system-ui, sans-serif`;
+      const hov = ui.hover === b, on = b.active(), flash = ui.flash?.id === b.id && ui.flashT > 0;
+      rr(b.x, b.y, b.w, b.h, b.tab ? 26 : 16);
+      g.fillStyle = flash ? '#fff8ec' : b.primary ? (hov ? '#c98345' : '#b5733b') : on ? (b.tab ? '#fff8ec' : 'rgba(181,115,59,0.85)') : hov ? 'rgba(255,248,236,0.30)' : b.tab ? 'rgba(255,248,236,0.05)' : 'rgba(255,248,236,0.11)'; g.fill();
+      if (hov) { g.lineWidth = 4; g.strokeStyle = '#fff8ec'; g.stroke(); }
+      g.fillStyle = flash || (on && b.tab) ? '#26231f' : '#fff8ec';
+      g.font = `600 ${b.size ?? 28}px system-ui, sans-serif`;
       g.fillText(b.label(), b.x + b.w / 2, b.y + b.h / 2 + 2);
     }
     menuTex.needsUpdate = true; ui.dirty = false;
@@ -735,14 +747,14 @@ export async function init(ctx) {
     const want = ui.pinned || palmOpen;
     ui.open += ((want ? 1 : 0) - ui.open) * (1 - Math.exp(-dt * 16));
     const shown = ui.open > 0.03;
-    if (shown !== ui.shown) { ui.shown = shown; menuMesh.visible = shown; if (shown) { ui.dirty = true; ui.placed = false; timeSyncT = 9; syncTimeLabel(0); } else { ui.hover = null; laser.visible = false; cursor.visible = false; } }
+    if (shown !== ui.shown) { ui.shown = shown; menuMesh.visible = shown; if (shown) { tab = STOPS[here()]?.group ?? tab; layoutMenu(); ui.placed = false; timeSyncT = 9; syncTimeLabel(0); } else { ui.hover = null; laser.visible = false; cursor.visible = false; } }
     player.menuOpen = shown; player.uiHover = false;
     if (!shown) return;
 
     // placement: float above the left hand, billboarded to the head (robust to any grip-space convention)
     headPosition(v2);
     if (xr && left.grip.visible) {
-      left.grip.getWorldPosition(v1); v1.y += 0.17;
+      left.grip.getWorldPosition(v1); v1.y += 0.24;
       v3.copy(v2).sub(v1).normalize(); v1.addScaledVector(v3, 0.03);
     } else {
       camera.updateWorldMatrix(true, false);
@@ -780,6 +792,7 @@ export async function init(ctx) {
       haptic(right, 0.5, 25); if (hit.id !== 'music') sfx('ui', { volume: 0.5 }); right.wand.pulse = 1;
     }
     if (ui.flashT > 0) { ui.flashT -= dt; if (ui.flashT <= 0) ui.dirty = true; }
+    if (here() !== ui.at) ui.dirty = true;
     if (ui.dirty) drawMenu();
   }
   function syncTimeLabel(dt) {
@@ -828,6 +841,7 @@ export async function init(ctx) {
     if (!xr && ctx.useNav) return;
     syncHands(xr);
     readInput(xr);
+    if (xr && settle > 0 && --settle === 0) teleportTo(SPAWN.clone(), { yaw: SPAWN_YAW });
     if (xr) locomotionXR(dt); else { tp.aiming = false; if (!CAM_LOCKED) locomotionDesktop(dt); }
     if (xr || !CAM_LOCKED) followTerrain(dt);
     rig.updateMatrixWorld(true);

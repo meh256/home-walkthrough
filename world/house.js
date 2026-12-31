@@ -8,8 +8,9 @@ import { PRESETS } from './presets.js';
 const SECTIONS = { full: [], main: ['c1', 'r1', 'f2', 'c2', 'r2'], up: ['c2', 'r2'] };   // layers hidden in each overview
 export async function init(ctx) {
   const { scene, renderer, params, rig, camera } = ctx;
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
-  const H = new HouseScene(renderer, { onProgress: ctx.progress }); await H.load(); scene.add(H.root); const meta = H.meta;
+  const lite = params.has('lite') ? params.get('lite') !== '0' : ['localhost', '127.0.0.1'].includes(location.hostname) && !!(await navigator.xr?.isSessionSupported('immersive-vr').catch(() => false)); ctx.lite = lite;   // only the copy running on the headset itself; the public link always gets full quality. ?lite=1 / 0 forces it
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = lite ? THREE.BasicShadowMap : THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
+  const H = new HouseScene(renderer, { lite, onProgress: ctx.progress }); await H.load(); scene.add(H.root); const meta = H.meta;
   const name0 = PRESETS[params.get('light')] ? params.get('light') : 'golden';
 
   // ───────── sky dome (photographic sky, LDR with 4x headroom) ─────────
@@ -19,7 +20,7 @@ export async function init(ctx) {
   dome.renderOrder = -100; dome.frustumCulled = false; dome.name = 'sky'; dome.scale.setScalar(50); scene.add(dome);
   let cur = null, busy = null;
   async function setLight(name) {
-    if (cur === name) return; if (busy) await busy; busy = (async () => { const L = PRESETS[name], tex = await new Promise((ok, no) => new THREE.TextureLoader().load(`./assets/sky/${name}.jpg`, ok, undefined, no)); tex.wrapS = THREE.RepeatWrapping; tex.colorSpace = THREE.NoColorSpace; tex.anisotropy = 4;
+    if (cur === name) return; if (busy) await busy; busy = (async () => { showAll(); const L = PRESETS[name], tex = await new Promise((ok, no) => new THREE.TextureLoader().load(`./assets/sky/${name}.jpg`, ok, undefined, no)); tex.wrapS = THREE.RepeatWrapping; tex.colorSpace = THREE.NoColorSpace; tex.anisotropy = 4;
       await H.light(L, { bake: !!meta.light[name] }); skyU.map.value?.dispose(); skyU.map.value = tex; skyU.low.value.setRGB(0.20, 0.185, 0.165).multiplyScalar(L.name === 'evening' ? 0.3 : L.name === 'day' ? 2.2 : 1.5); cur = name; H.root.updateMatrixWorld(true); renderer.shadowMap.needsUpdate = true;
       const vis = Object.fromEntries(Object.entries(H.layers).map(([k, l]) => [k, l.visible])); for (const l of Object.values(H.layers)) l.visible = true; labels.visible = false; H.probes(scene); for (const [k, v] of Object.entries(vis)) H.layers[k].visible = v; labels.visible = labelsOn; ctx.dirty = 30; ctx.emit('light', name); })(); await busy; busy = null;
   }
@@ -48,6 +49,16 @@ export async function init(ctx) {
   const doors = meta.nodes.map((n) => ({ g: H.nodes[n.name], n, a: 0 })); const wp = new THREE.Vector3();
   ctx.onUpdate((dt) => { camera.getWorldPosition(wp); let moved = false; for (const d of doors) { const near = ctx.walking?.() !== false && Math.hypot(wp.x - d.n.at[0], wp.z - d.n.at[1]) < 2.3 && wp.y < meta.f2 + 0.4; const t = near ? d.n.open : 0; if (Math.abs(d.a - t) > 0.004) { d.a += (t - d.a) * Math.min(1, dt * 3.2); d.g.rotation.y = d.a; moved = true; } } if (moved) { ctx.dirty = Math.max(ctx.dirty ?? 0, 3); if (!ctx.isXR()) renderer.shadowMap.needsUpdate = true; } });
 
+  // ───────── what can be seen from here (headsets draw only that; made by tools/pvs.mjs) ─────────
+  const pieces = []; H.root.traverse((o) => { if (o.isMesh) pieces.push(o); }); const always = (o) => !!o.material.userData.def.glass || doors.some((d) => o.parent === d.g), pvsKey = `${pieces.length}-${pieces.reduce((n, o) => (n * 31 + o.geometry.index.count) % 1e9, 7)}`;
+  let pvs = null, cell = -1; if (lite) try { const j = await (await fetch('./assets/house/pvs.json')).json(); if (j.key === pvsKey) pvs = { ...j, sets: j.sets.map((q) => Uint8Array.from(atob(q), (c) => c.charCodeAt(0))) }; else console.warn('pvs.json is from another build: drawing everything'); } catch (e) { console.warn('no pvs.json', e); }
+  const showAll = () => { cell = -1; for (const o of pieces) o.visible = true; }; let hold = 0;
+  ctx.onUpdate(() => { if (!pvs || !(ctx.isXR() || params.has('fakexr')) || busy) { if (cell !== -1) showAll(); return; } if (hold > 0) { hold--; return showAll(); }
+    camera.getWorldPosition(wp); const a = hAt(0, wp.x, wp.z), b = hAt(1, wp.x, wp.z), l = b !== null && (a === null || Math.abs(b - rig.position.y) < Math.abs(a - rig.position.y)) ? 1 : 0, k = l * pvs.w * pvs.h + Math.floor(wp.z - W.z0) * pvs.w + Math.floor(wp.x - W.x0);
+    if (k === cell) return; const set = pvs.sets[pvs.cells[k]]; if (!set) return; cell = k;   // off the map (leaning into a wall): keep what was drawn
+    for (let i = 0; i < pieces.length; i++) pieces[i].visible = always(pieces[i]) || !!(set[i >> 3] & (1 << (i & 7))); });
+  ctx.on('light', () => { hold = 3; });   // the sun's shadow is redrawn after a light change: everything must cast
+
   // ───────── room names (VR + optional on screens) ─────────
   const labels = new THREE.Group(); let labelsOn = false; labels.name = 'room-labels'; scene.add(labels); for (const l of meta.labels) { const s = sprite(l.t); s.position.fromArray(l.p); s.userData = l; labels.add(s); } labels.visible = false; const setLabels = (on) => { labelsOn = on; labels.visible = on; ctx.dirty = 5; }; ctx.on('labels-toggle', ({ on }) => setLabels(on)); ctx.on('xrstart', () => setLabels(false));
 
@@ -63,7 +74,7 @@ export async function init(ctx) {
   ctx.provide('terrain', { getHeight: (x, z) => height(x, z, rig.position.y) ?? -1.7, bounds: { radius: 60 }, waterLevel: -99, spawn: { x: meta.stops[0].p[0], z: meta.stops[0].p[2], yaw: meta.stops[0].yaw } });
   ctx.provide('colliders', { hits });
   ctx.provide('sky', { setTime(v) { setLight(v < 0.18 || v > 0.86 ? 'evening' : v > 0.62 || v < 0.34 ? 'golden' : 'day'); }, timeOfDay: () => TOD[cur ?? name0] });
-  ctx.provide('house', { scene: H, meta, height, hits, path, pick, section, labels, setLabels, setLight, light: () => cur, PRESETS });
+  ctx.provide('house', { scene: H, meta, pieces, always, pvsKey, hAt, height, hits, path, pick, section, labels, setLabels, setLight, light: () => cur, PRESETS });
   await setLight(name0); ctx.progress?.(1);
 }
 function sprite(text) { const c = document.createElement('canvas'); c.width = 512; c.height = 128; const g = c.getContext('2d'); g.font = '600 60px system-ui, sans-serif'; const w = Math.min(500, g.measureText(text).width + 70); g.fillStyle = 'rgba(28,26,23,.74)'; g.beginPath(); g.roundRect((512 - w) / 2, 16, w, 96, 48); g.fill(); g.fillStyle = '#fff8ec'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 256, 66); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthWrite: false, transparent: true, toneMapped: false })); s.scale.set(0.8, 0.2, 1); s.renderOrder = 7000; return s; }
